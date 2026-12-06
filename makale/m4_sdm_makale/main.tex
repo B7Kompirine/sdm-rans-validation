@@ -1,0 +1,374 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage[section]{placeins}
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=justified,singlelinecheck=true,margin=0.6cm}
+\setlength{\emergencystretch}{2em}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\Cm}{C_m}
+\newcommand{\CN}{C_N}
+\newcommand{\CA}{C_A}
+\graphicspath{{../m4_sdm_cfd_rapor/fig_en/}}
+
+\title{RANS Validation on the Standard Dynamics Model at Mach 0.6:\\[3pt]
+\large Mesh Sensitivity of the Tail Load, Support Effects and a Low-Incidence Pitching-Moment Discrepancy}
+\author{Mustafa Kiracoglu\\Independent Researcher}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Steady Reynolds-averaged Navier--Stokes (RANS) solutions of the NRC/AGARD Standard Dynamics Model (SDM) were
+compared with NASA TM-86717 wind-tunnel data at Mach 0.6 and a mean-chord Reynolds number of $0.88\times10^6$ under
+ASME V\&V~20. OpenFOAM with the $k$-$\omega$ SST model and wall functions produced seventeen solutions on seven meshes, with
+and without a sting support. At zero incidence the sting-supported solution agrees with the tunnel within the measurement
+uncertainty. On the finest mesh the normal force at $\alpha = 5^\circ$ is 13\% below the tunnel value and the pitching
+moment is 0.026 above it in the nose-up sense; at $10^\circ$ the corresponding values are 6\% and 0.026. The pitching-moment
+error at $5^\circ$ is mesh-converged between the two finest meshes (0.0135 and 0.0132) and exceeds its validation
+uncertainty by a factor of 2.6, about six times the standard deviation (0.0045) of seven tunnel data sets from five
+facilities. The normal force converges non-monotonically (0.314, 0.333, 0.323), so only a range-based mesh uncertainty is
+available. On the first mesh family an apparent mesh independence of $\Cm$ came from a cancellation
+between wing and tail loads that a component breakdown exposed. The sting shifts $\Cm$ by $-0.011$ to $-0.012$ at
+$\alpha = 0$ and $5^\circ$ and leaves the slope unchanged. The remaining discrepancy develops between $0$ and $5^\circ$,
+where the tunnel curves dip near $\alpha \approx 2^\circ$, and every accessible subsonic CFD study shows the same trend. A transition model on a wall-resolved mesh is the next step.
+\end{abstract}
+
+\section{Introduction}
+The SDM is a generic fighter configuration defined by NRC and AGARD for dynamic wind-tunnel testing and has been measured
+in several facilities \citep{jermey1985,huang2000}. Its public geometry and the spread of independent measurements make it
+a natural benchmark for computational methods, and several CFD studies have used it
+\citep{schmidt2010,daronch2012,ghoreyshi2012,fitzgerald2022,fitzgerald2026}. This work is the validation phase of a study on
+how CFD uncertainty in lateral-directional derivatives propagates into departure-prediction decisions, so the accuracy of the
+CFD chain on known data has to be quantified before that question can be addressed.
+
+Table~\ref{tab:katki} lists the contributions and where each is shown.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Contributions of this paper.}
+\label{tab:katki}
+\begin{tabularx}{\textwidth}{@{}rLl@{}}
+\toprule
+ & Contribution & Shown in \\
+\midrule
+1 & Validation of an open-source RANS solver against TM-86717 on three meshes, with explicit support, mesh and input
+uncertainty & Tables~\ref{tab:runs}, \ref{tab:vv} \\
+2 & Component load breakdown showing that the pitching moment can look mesh-independent without being converged &
+Fig.~\ref{fig:comp} \\
+3 & Seven tunnel data sets and five published CFD studies at $\alpha = 5^\circ$, which set the discrepancy against the
+inter-facility scatter & Fig.~\ref{fig:scatter} \\
+4 & Low-incidence curve shape, which places the discrepancy between $0$ and $5^\circ$ & Fig.~\ref{fig:cm} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Model and experimental data}
+The SDM has a sharp-edged $40^\circ$ swept wing, a leading-edge extension (LEX), a horizontal tail with $-10^\circ$
+anhedral, a single fin, a canopy and a faired-over inlet (Fig.~\ref{fig:geo}). The principal dimensions are published in
+the RTO-TR-26 formulary \citep{huang2000}, while the canopy and inlet are given only as drawings and were reconstructed from
+them. The computations use the 0.375-scale SDM-S, with reference quantities $S_\mathrm{ref} = 0.0174$~m$^2$,
+$\bar c = 0.0862$~m and $b = 0.2286$~m and the moment reference at $35\%$ of the mean aerodynamic chord, 206.6~mm aft of
+the nose.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{geometri.pdf}
+\caption{SDM-S geometry used in the computations. Blue: lifting surfaces refined in the second mesh family; dark grey:
+CFD sting. Dashed line: moment reference.}
+\label{fig:geo}
+\end{figure}
+
+\paragraph{Reference data.} The SDM-S was measured at NASA Ames at $M = 0.6$ and $Re_{\bar c} \approx 0.88\times10^6$
+(range 0.87--0.89; $0.885\times10^6$ is used here) \citep{jermey1985}. The static coefficients are the zero-rate
+intercepts of low-rate coning data, which averages out the tunnel flow angularity. The model was mounted on a bent sting of
+75\% of the base diameter and no sting correction was applied. The stated uncertainty of $\pm0.01$ in $\CN$, $\CA$ and
+$\Cm$ is a maximum estimate based on 0.2\% of balance full scale.
+
+\paragraph{Other facilities.} NRC low-speed data (100~m/s, $M \approx 0.29$, $Re = 0.57\times10^6$, and 69~m/s,
+$Re = 0.39\times10^6$) are given in RTO-TR-26 \citep{huang2000}. The listed boundary-layer trips are on the forebody only,
+and the test programme includes free- and fixed-transition runs, so which applies to the static data is not stated. Data
+from Politecnico di Torino, the Ankara Wind Tunnel, FFA, DLR and a DSTO water tunnel, and additional copies of the NRC data,
+were digitised from published figures \citep{altun2004,schmidt2010,fitzgerald2022,fitzgerald2026,ghoreyshi2012}.
+
+\section{Numerical method}
+\paragraph{Solver.} The steady compressible solver rhoSimpleFoam of OpenFOAM v2512 \citep{openfoam2025} was used with the
+$k$-$\omega$ SST model \citep{menter1994} in its 2003 form \citep{menter2003}, and one case was repeated with
+Spalart--Allmaras \citep{spalart1992}. Walls use standard wall functions for $k$ and $\omega$ and the Spalding law
+\citep{spalding1961} for the eddy viscosity. Momentum and energy are discretised to second order and the turbulence
+equations to first order. Incidence and sideslip are imposed through the free-stream direction, so all angles share one mesh.
+Second-family cases at $\beta = 0$ use a symmetry plane (half model). With a sting, only model forces are integrated, as on
+a balance. The CFD sting is a straight cylinder of 75\% base diameter and 0.5~m length, whereas the tunnel sting was bent and
+widened aft.
+
+\paragraph{Meshes.} Two snappyHexMesh families were built (Table~\ref{tab:mesh}). In family v1 the lifting surfaces are
+resolved only coarsely, with about 14 cells across the tip chord on the coarse mesh. Family v2 refines the lifting surfaces
+four times further and targets 12 prism layers. The background cell is refined by about 1.4 between levels, and the cell
+count rises by 2.13 and 2.02 between the three v2 meshes, which gives effective refinement ratios of 1.29 and 1.26. The mean
+$y^+$ on the wing and fuselage is 15 and 40 on the v2 coarse mesh, 10 and 26 on the medium mesh and 7 and 19 on the fine mesh.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Meshes used in the computations. Surface cell: fuselage general and fine regions / lifting surfaces. Half meshes
+count the half domain.}
+\label{tab:mesh}
+\begin{tabular}{lrlP{5.0cm}}
+\toprule
+Mesh & Cells & Surface cell (mm) & Prism layers (mean / target) \\
+\midrule
+v1 coarse & 785\,318 & 1.95--0.98 / same & fuselage 2.6 / 3 \\
+v1 medium & 1\,759\,105 & 1.37--0.68 / same & fuselage 2.7 / 3 \\
+v1 coarse, sting & 933\,220 & 1.95--0.98 / same & sting 3.0 / 3 \\
+v2 coarse (half) & 1\,365\,531 & 1.95--0.98 / 0.49 & fuselage 4.2 / 12; wing 8.5 / 12 \\
+v2 coarse, sting (half) & 1\,499\,231 & 1.95--0.98 / 0.49 & base--sting gap 1.3 / 12 \\
+v2 medium, sting (half) & 3\,192\,200 & 1.37--0.68 / 0.34 & fuselage 5.1 / 12; wing 9.2 / 12; sting 10.5 / 12 \\
+v2 fine, sting (half) & 6\,453\,210 & 0.98--0.49 / 0.24 & fuselage 5.6 / 12; wing 9.4 / 12; sting 11.1 / 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Iterative convergence.} Coarse-mesh and v1-medium cases ran 2000 iterations, v2-medium cases 2500, the v2 fine
+case at $\alpha = 5^\circ$ 3000 and at $10^\circ$ 4000. Coefficients are averages over the last 500 iterations, and the
+half-range (max $-$ min)/2 over that window measures iterative convergence. The v2-medium case at $\alpha = 5^\circ$ was not
+fully settled, since $\Cm$ rose from 0.012 to 0.016 over the last 250 iterations while the v2-coarse case drifted the other
+way. The fine case at $5^\circ$ changes by 0.001 in $\Cm$ between the 250- and 500-iteration windows. At $10^\circ$ the fine
+case was still drifting after 4000 iterations, with $\CN$ and $\Cm$ averaging 0.647 and 0.047 over iterations 2900--3000 and
+0.635 and 0.055 over 3900--4000, so the $10^\circ$ values are provisional.
+
+\section{Validation approach}
+Following ASME V\&V~20 \citep{asme2009}, the comparison error $E = S - D$ is set against
+$u_\mathrm{val} = (u_\mathrm{num}^2 + u_\mathrm{input}^2 + u_D^2)^{1/2}$. Here $u_\mathrm{num}$ is the larger of the
+iterative half-range and the grid-convergence index (GCI) of the three v2 meshes \citep{roache1998,celik2008}, computed with
+safety factor 1.25 and an assumed order of 2 because the apparent order is 5 to 19 for monotone cases and implausibly high.
+Where the three values converge non-monotonically, the GCI does not apply and $u_\mathrm{num}$ is half the range of the three
+values. The input term $u_\mathrm{input}$ is a $\pm0.2^\circ$ incidence uncertainty times the CFD slope between $5^\circ$ and
+$10^\circ$, and $u_D = 0.01$ is the TM-86717 bound. The standard estimates model error but sets no pass/fail limit, and this
+study adopts $|E| \le 2u_\mathrm{val}$ as its acceptance threshold. Treating the GCI and the TM bounds as standard
+uncertainties enlarges $u_\mathrm{val}$, which favours acceptance and therefore strengthens any rejection.
+
+\section{Results}
+\subsection{Overview}
+Table~\ref{tab:runs} lists all solutions. $\CA$ is not used for validation, because the tunnel did not measure or correct
+the base pressure and the base flow is strongly sting-dependent.
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\caption{All solutions at $\beta = 0$, averaged over the last 500 iterations. h.r.: half-range of $\Cm$. TM: TM-86717
+Table~2. Cases without ``sting'' have no support.}
+\label{tab:runs}
+\begin{tabular}{llrrrrrr}
+\toprule
+Mesh & Model & $\alpha$ ($^\circ$) & $\CN$ & $\CN$ TM & $\Cm$ & h.r. & $\Cm$ TM \\
+\midrule
+v1 coarse & SST & 0 & $-0.029$ & 0.00 & $+0.008$ & 0.004 & $-0.013$ \\
+v2 coarse & SST & 0 & $-0.028$ & 0.00 & $+0.008$ & 0.004 & $-0.013$ \\
+v2 coarse, sting & SST & 0 & $-0.009$ & 0.00 & $-0.004$ & 0.003 & $-0.013$ \\
+v2 coarse, sting & SST & 2.5 & 0.144 & -- & $+0.007$ & 0.003 & -- \\
+v1 coarse & SST & 5 & 0.248 & 0.37 & $+0.046$ & 0.003 & $-0.013$ \\
+v1 coarse & SA & 5 & 0.253 & 0.37 & $+0.047$ & 0.003 & $-0.013$ \\
+v1 coarse, sting & SST & 5 & 0.300 & 0.37 & $+0.027$ & 0.004 & $-0.013$ \\
+v1 medium & SST & 5 & 0.293 & 0.37 & $+0.044$ & 0.008 & $-0.013$ \\
+v2 coarse & SST & 5 & 0.297 & 0.37 & $+0.048$ & 0.004 & $-0.013$ \\
+v2 coarse, sting & SST & 5 & 0.314 & 0.37 & $+0.037$ & 0.003 & $-0.013$ \\
+v2 medium, sting & SST & 5 & 0.333 & 0.37 & $+0.0135$ & 0.002 & $-0.013$ \\
+v2 fine, sting & SST & 5 & 0.323 & 0.37 & $+0.0132$ & 0.002 & $-0.013$ \\
+v1 coarse & SST & 10 & 0.582 & 0.68 & $+0.072$ & 0.008 & $+0.028$ \\
+v1 medium & SST & 10 & 0.593 & 0.68 & $+0.071$ & 0.004 & $+0.028$ \\
+v2 coarse, sting & SST & 10 & 0.625 & 0.68 & $+0.069$ & 0.002 & $+0.028$ \\
+v2 medium, sting & SST & 10 & 0.642 & 0.68 & $+0.057$ & 0.003 & $+0.028$ \\
+v2 fine, sting & SST & 10 & 0.636 & 0.68 & $+0.0535$ & 0.002 & $+0.028$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Normal force}
+$\CN$ is under-predicted and approaches the tunnel with mesh resolution and with the sting (Fig.~\ref{fig:cn}). At
+$\alpha = 5^\circ$ the deficit falls from 33\% (v1 coarse) to 20\% when the wing is resolved (v1 medium, v2 coarse), to 15\%
+with the sting and to 10\% on the v2 medium mesh. The v2 fine mesh then gives 0.323, a deficit of 13\%, so the three v2
+values (0.314, 0.333, 0.323) do not converge monotonically. At $\alpha = 10^\circ$ the three v2 values are 0.625, 0.642 and
+0.636 against 0.68 ($-6\%$ on the fine mesh). At $\alpha = 0$ the sting-supported solution ($-0.009$) agrees with the tunnel
+(0.00) within its uncertainty.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.84\textwidth]{cn_alfa.pdf}
+\caption{Normal-force coefficient. Black: tunnels. Colour identifies the mesh; filled symbols with sting, open symbols
+without.}
+\label{fig:cn}
+\end{figure}
+
+\subsection{Pitching moment}
+In the tunnels $\Cm$ is flat or slightly decreasing between $0$ and $5^\circ$, and the NRC data dip to about $-0.03$ near
+$\alpha \approx 2^\circ$ before rising (Fig.~\ref{fig:cm}). The computations rise monotonically: on the v2 coarse mesh with
+sting, $\Cm = -0.004$, $+0.007$ and $+0.037$ at $\alpha = 0$, $2.5^\circ$ and $5^\circ$. The discrepancy is therefore 0.009
+at $\alpha = 0$ (within the uncertainty), about 0.034 at $2.5^\circ$ relative to the NRC curve and 0.050 at $5^\circ$, and it
+develops in the range where the tunnel curves dip. The v2 medium and fine meshes give 0.0135 and 0.0132 at $5^\circ$, a
+discrepancy of 0.026, so $\Cm$ is mesh-converged at this incidence. At $10^\circ$ the three v2 values fall from 0.069 to
+0.057 and 0.0535, leaving a discrepancy of 0.026 on the fine mesh. Within family v1, $\Cm$ hardly changes with the mesh
+(0.046 to 0.044 at $5^\circ$), whereas in family v2 it falls by 0.018--0.023 at $5^\circ$ between the coarse and medium
+meshes. A published laminar solution shows the same monotonic rise \citep{fitzgerald2026}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.84\textwidth]{cm_alfa.pdf}
+\caption{Pitching-moment coefficient about 35\% MAC. Grey dashed: laminar solution from the literature \citep{fitzgerald2026}.}
+\label{fig:cm}
+\end{figure}
+
+\subsection{Where the load changes}
+Surface pressure and friction were integrated over components (Fig.~\ref{fig:comp}). The totals reproduce the solver force
+output to four digits in $\CN$ and within 0.001 in $\Cm$, and the per-component iterative uncertainty of these instantaneous
+surfaces is about $\pm0.005$. Table~\ref{tab:comp} lists four observations.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Component load observations at $\alpha = 5^\circ$ (Fig.~\ref{fig:comp}).}
+\label{tab:comp}
+\begin{tabularx}{\textwidth}{@{}rP{2.6cm}LL@{}}
+\toprule
+ & Component & Observation & Reading \\
+\midrule
+1 & Wing and LEX, tail (v1) & Wing and LEX gain lift with refinement (0.164 to 0.212) aft of the moment reference; the tail
+loses lift (0.013 to 0.003) & Nose-down and tail effects nearly cancel; the small change in total $\Cm$ is a cancellation, not
+convergence \\
+2 & Forebody & Contributes $+0.061$ to $+0.062$ ahead of the moment reference in all four cases & Not mesh-sensitive \\
+3 & Horizontal tail (v2) & $\CN$ contribution rises from 0.004 to 0.016 and $\Cm$ contribution falls from $-0.004$ to
+$-0.020$ on the medium mesh; wing and LEX nearly unchanged & Tail arm 0.11~m ($1.3\bar c$): 0.001 of tail $\CN$ changes
+$\Cm$ by about $-0.0013$ \\
+4 & Tail load, all meshes & 0.013, 0.003, 0.004, 0.016 & Not monotonic; the near-zero values are probably numerical,
+plausibly an under-resolved wing wake, not verified from the flow field \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{bilesen.pdf}
+\caption{Component contributions at $\alpha = 5^\circ$ (last-iteration surfaces, $\pm0.005$ per component).}
+\label{fig:comp}
+\end{figure}
+
+\subsection{Support and turbulence-model effects}
+On the v2 coarse mesh the sting changes ($\CN$, $\Cm$) by ($+0.019$, $-0.012$) at $\alpha = 0$ and ($+0.017$, $-0.011$) at
+$5^\circ$, and on the v1 coarse mesh by ($+0.052$, $-0.020$) at $5^\circ$. The support thus offsets the curve but does not
+change its slope between 0 and $5^\circ$. Spalart--Allmaras and SST agree within 0.006 in $\CN$ and 0.001 in $\Cm$.
+
+\section{Comparison with tunnel scatter and published CFD}
+Seven tunnel data sets from five facilities give $\Cm = -0.0126$ with standard deviation 0.0045 at $\alpha = 5^\circ$
+(Fig.~\ref{fig:scatter}), and the scatter is larger at $\alpha = 0$ (0.011). The coarse-mesh, sting-supported discrepancies
+(0.039--0.049 relative to the mean) are nine to eleven standard deviations, and the fine-mesh result (0.026) is about six.
+Including the DLR data set, whose conditions are not documented, raises the deviation to 0.011 and the ratio to two to
+five.
+
+All accessible subsonic CFD studies of the SDM show the same trend
+\citep{schmidt2010,daronch2012,ghoreyshi2012,fitzgerald2022,fitzgerald2026}. RANS and laminar solutions raise $\Cm$ by
+0.024--0.033 between $0$ and $5^\circ$, and an Euler solution rises as well, while the tunnels are flat or decreasing. The
+difference has been attributed to inlet geometry \citep{ghoreyshi2012}. Each study lies 0.024--0.037 above its own tunnel
+data at $5^\circ$, and these solutions have no sting, so the comparable common offset is smaller. The base of this
+generalisation is narrow, with three static data sets at low incidence, one at $\beta = 5^\circ$, one with undocumented
+moment reference and one laminar. With an assumed sting correction of $+0.011$, the fine-mesh result corresponds to about
+$+0.024$ without sting, within 0.002--0.004 of the published values, a comparison less certain than the difference itself.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{dagilim_a5.pdf}
+\caption{$\Cm$ at $\alpha = 5^\circ$: tunnels (black), other CFD (grey) and this work (colour; filled with sting). Band: tunnel
+mean $\pm$ one standard deviation. The solutions from the literature \citep{ghoreyshi2012} are at $\beta = 5^\circ$ and are shown
+for trend only.}
+\label{fig:scatter}
+\end{figure}
+
+\section{Validation assessment}
+Table~\ref{tab:vv} applies the acceptance threshold. At $\alpha = 0$ the sting-supported coarse solution is accepted in both
+$\CN$ and $\Cm$ (ratios 0.6 and 0.9), provisionally, because it rests on a single mesh. At $\alpha = 5^\circ$ the $\Cm$ error
+of 0.026 is mesh-converged, with a GCI of 0.0006 that is smaller than the iterative half-range (0.0016), and it exceeds twice
+the validation uncertainty (ratio 2.6), so the solution is not accepted. The $\CN$ error of $-0.047$ has a ratio of 2.5 with
+a range-based mesh uncertainty, which is also above the threshold, although a range bound is not a GCI.
+
+At $\alpha = 10^\circ$ the $\Cm$ values converge monotonically (0.069, 0.057, 0.0535), and the GCI of 0.0073 gives a ratio of
+2.0, within 2\% of the threshold. The $\CN$ values are non-monotonic and give a ratio of 2.4. Both $10^\circ$ rows rest on a
+fine-mesh average that was still drifting, so they are provisional. The refinement is not uniform, because the wall treatment
+changed with $y^+$, and first-order turbulence transport makes the assumed order optimistic.
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\caption{Validation assessment on the v2 meshes, with $E = S - D$ and $u_\mathrm{num}$ from the larger of the iterative
+half-range and the three-mesh GCI. $^{a}$ Single mesh, provisional. $^{b}$ Ratio within 2\% of the threshold; fine-mesh average
+still drifting. $^{c}$ Non-monotonic mesh convergence, range-based $u_\mathrm{num}$; $10^\circ$ also drifting.}
+\label{tab:vv}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llllllllll}
+\toprule
+& $\alpha$ & Case & $S$ & $D$ & $E$ & $u_\mathrm{num}$ & $u_\mathrm{val}$ & $|E|/u_\mathrm{val}$ & Verdict \\
+\midrule
+$\Cm$ & 0 & v2 coarse, sting & $-0.004$ & $-0.013$ & $+0.009$ & 0.003 & 0.010 & 0.9 & accepted$^{a}$ \\
+$\Cm$ & 5 & v2 fine, sting & $+0.0132$ & $-0.013$ & $+0.026$ & 0.0016 & 0.0103 & 2.6 & not accepted \\
+$\Cm$ & 10 & v2 fine, sting & $+0.0535$ & $+0.028$ & $+0.026$ & 0.0073 & 0.0125 & 2.0 & not accepted$^{b}$ \\
+$\CN$ & 0 & v2 coarse, sting & $-0.009$ & 0.000 & $-0.009$ & 0.004 & 0.015 & 0.6 & accepted$^{a}$ \\
+$\CN$ & 5 & v2 fine, sting & 0.323 & 0.370 & $-0.047$ & 0.0095 & 0.0186 & 2.5 & not accepted$^{c}$ \\
+$\CN$ & 10 & v2 fine, sting & 0.636 & 0.680 & $-0.044$ & 0.0085 & 0.0182 & 2.4 & not accepted$^{c}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+The results narrow the candidate explanations. Moment-reference definition, tunnel flow angularity, wall corrections,
+repeatability ($\pm0.003$), turbulence-model choice, force integration, small geometric details, model elasticity and the
+$\alpha$-dependence of the support effect were eliminated. Mesh resolution of the tail region was the largest measured
+effect, and it no longer acts at $\alpha = 5^\circ$, where the two finest meshes agree in $\Cm$ to 0.0003.
+
+The remaining discrepancy appears where the tunnel curves dip at low incidence. The tunnel wing had no boundary-layer trip,
+and at $Re_{\bar c} = 0.4$--$0.9\times10^6$ laminar separation and reattachment at the bevelled edges may alter the LEX and
+wing loading, which the fully turbulent CFD cannot represent. This hypothesis is consistent with the observations but has
+not been tested, since it requires a wall-resolved mesh and a transition model \citep{langtry2009}. Undocumented geometry
+(inlet, canopy, tail setting) may contribute a few thousandths each.
+
+\paragraph{Limitations.} Wall functions are used at $y^+ = 7$--$40$, the canopy and inlet are reconstructed from drawings,
+and literature and some tunnel data are digitised from figures. The $10^\circ$ fine-mesh solution was still drifting, the
+normal-force convergence is non-monotonic, and lateral-directional derivatives, the eventual purpose of the work, have not
+yet been computed.
+
+\section{Conclusions}
+Table~\ref{tab:sonuc} summarises the conclusions.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Conclusions and their basis.}
+\label{tab:sonuc}
+\begin{tabularx}{\textwidth}{@{}rLl@{}}
+\toprule
+ & Conclusion & Basis \\
+\midrule
+1 & At zero incidence the sting-supported RANS solution agrees with TM-86717 within the measurement uncertainty &
+Table~\ref{tab:vv} \\
+2 & At $\alpha = 5^\circ$ the finest mesh under-predicts $\CN$ by 13\% and over-predicts $\Cm$ by 0.026, about six times
+the inter-facility scatter. $\Cm$ is mesh-converged between the two finest meshes and exceeds the validation uncertainty
+(ratio 2.6); $\CN$ converges non-monotonically (0.314, 0.333, 0.323). At $10^\circ$ the deficits are 6\% and 0.026 and the
+fine-mesh average was still drifting & Tables~\ref{tab:runs}, \ref{tab:vv}; Fig.~\ref{fig:scatter} \\
+3 & An apparently mesh-independent $\Cm$ can hide compensating wing and tail load errors; mesh studies of configurations
+with a tail in the wing wake should include component breakdowns & Table~\ref{tab:comp} \\
+4 & The support offsets but does not tilt the $\Cm$ curve, and the remaining discrepancy forms between $0$ and $5^\circ$,
+consistent with the trend of all accessible subsonic CFD studies & Fig.~\ref{fig:cm} \\
+5 & A transition-model solution on a wall-resolved mesh is required before the remaining discrepancy can be attributed &
+Discussion \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Data availability.} Case set-ups, post-processing scripts, force and moment histories, the result tables and the
+digitised tunnel data are available at \url{https://github.com/B7Kompirine/sdm-rans-validation}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{kaynaklar}
+\end{document}

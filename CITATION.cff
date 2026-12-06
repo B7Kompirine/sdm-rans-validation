@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "RANS Validation on the Standard Dynamics Model at Mach 0.6: Mesh Sensitivity of the Tail Load, Support Effects and a Low-Incidence Pitching-Moment Discrepancy"
+authors:
+  - family-names: Kiracoglu
+    given-names: Mustafa
+    orcid: "https://orcid.org/0009-0008-7883-3148"
+type: software
+license: MIT
+repository-code: "https://github.com/B7Kompirine/sdm-rans-validation"
+date-released: "2026-12-06"
+keywords:
+  - RANS
+  - OpenFOAM
+  - Standard Dynamics Model
+  - validation
+  - ASME V&V 20

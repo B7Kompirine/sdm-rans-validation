@@ -1,0 +1,29 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+#include "$FOAM_CASE/system/akis"
+#include "$FOAM_CASE/system/yon"
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform $Uinf;
+
+boundaryField
+{
+    uzak
+    {
+        type            freestreamVelocity;
+        freestreamValue uniform $Uinf;
+        value           uniform $Uinf;
+    }
+    "sdm_s_.*"
+    {
+        type            noSlip;
+    }
+    #includeEtc "caseDicts/setConstraintTypes"
+}

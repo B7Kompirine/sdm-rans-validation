@@ -1,0 +1,20 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      surfaceFeatureExtractDict;
+}
+
+// Yüzey normali 30°'den fazla dönen kenarlar özellik: kanat ve kuyruk ön/firar uçları, gövde birleşimleri (2° üçgenleme değil)
+sdm_s.stl
+{
+    extractionMethod    extractFromSurface;
+    includedAngle       150;
+    subsetFeatures
+    {
+        nonManifoldEdges    no;
+        openEdges           yes;
+    }
+    writeObj            no;
+}

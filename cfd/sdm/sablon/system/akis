@@ -1,0 +1,18 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      akis;
+}
+
+// akis.py: M 0.6, Re 8.85e+05 (c 0.0862 m), Tt 294.111 K, gamma 1.40108, R 287.698
+Umag       199.51265;
+pInf       69923.527;
+Tinf       274.30748;
+mu         1.7218026e-05;
+rhoInf     0.88603106;
+qInf       17634.364;
+kInf       1.4926986;
+omegaInf   15362.705;
+nuTildaInf 5.8298271e-05;

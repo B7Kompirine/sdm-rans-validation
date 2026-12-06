@@ -1,0 +1,44 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      yuzeyOrnek;
+}
+
+// Gövde (v2'de ve kanat) yüzeyinde basınç ve duvar kayma gerilmesi (VTK ASCII): rhoSimpleFoam -postProcess -dict system/yuzeyOrnek -latestTime
+functions
+{
+    wallShearStress
+    {
+        type            wallShearStress;
+        libs            (fieldFunctionObjects);
+        patches         ("sdm_s_(govde|kanat)");
+        writeControl    writeTime;
+    }
+    yuzey
+    {
+        type            surfaces;
+        libs            (sampling);
+        writeControl    writeTime;
+        surfaceFormat   vtk;
+        formatOptions
+        {
+            vtk
+            {
+                format      ascii;
+                legacy      true;
+            }
+        }
+        fields          (p wallShearStress);
+        interpolate     false;
+        surfaces
+        {
+            govde
+            {
+                type        patch;
+                patches     ("sdm_s_(govde|kanat)");
+            }
+        }
+    }
+}

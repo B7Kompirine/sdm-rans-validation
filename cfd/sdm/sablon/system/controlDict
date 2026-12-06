@@ -1,0 +1,60 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     rhoSimpleFoam;
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         2000;
+deltaT          1;
+writeControl    timeStep;
+writeInterval   100;   // bilgisayar kapanırsa kayıp en çok 100 iterasyon; kos.sh son yazılan adımdan sürer
+purgeWrite      2;
+writeFormat     binary;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+runTimeModifiable true;
+
+functions
+{
+    // Kuvvet ve moment gövde ekseninde (x arkaya, y sağa, z yukarı), moment merkezi %35 MAC (TM-86717: 206.6 mm)
+    kuvvet
+    {
+        type            forces;
+        libs            (forces);
+        writeControl    timeStep;
+        writeInterval   1;
+        patches         ("sdm_s_(govde|kanat|taban)");   // sting (varsa) dışarıda: tünelde terazi yalnız modeli ölçer
+        CofR            (0.206617 0 0);
+    }
+    kuvvetGovde
+    {
+        $kuvvet;
+        patches         ("sdm_s_(govde|kanat)");
+    }
+    yPlus
+    {
+        type            yPlus;
+        libs            (fieldFunctionObjects);
+        writeControl    writeTime;
+    }
+    artik
+    {
+        type            solverInfo;
+        libs            (utilityFunctionObjects);
+        fields          (p U e k omega);
+    }
+    MachNo
+    {
+        type            MachNo;
+        libs            (fieldFunctionObjects);
+        writeControl    writeTime;
+    }
+}

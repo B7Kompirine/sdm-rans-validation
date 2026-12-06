@@ -1,0 +1,8 @@
+orta_v2_yarim_sting_a5_b0: α 5°, β 0°; 2500 iterasyon, son 500 iterasyon ortalaması
+           CFD  ±yarı aralık  taban p∞  TM-86717     fark  tünel ±
+CN      0.3330        0.0023    0.3330    0.3700  -0.0370   0.0100
+CA      0.0470        0.0008    0.0403    0.0360  +0.0110   0.0100
+Cm      0.0135        0.0023    0.0135   -0.0130  +0.0265   0.0100
+CY         nan           nan       nan   -0.0010     +nan   0.0050
+Cn         nan           nan       nan    0.0010     +nan   0.0005
+Cl         nan           nan       nan   -0.0020     +nan   0.0005

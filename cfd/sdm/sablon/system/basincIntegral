@@ -1,0 +1,26 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      basincIntegral;
+}
+
+// Başlangıçta basınç her yerde p∞: yama başına basınç kuvveti Σ p∞ Sf, kuvvetlerdeki p∞ payıdır (forces mutlak basıncı
+// integraller; sting'li modelde yüzey açık). katsayi.py çıkarır. rhoSimpleFoam -postProcess -dict system/basincIntegral -time 0
+functions
+{
+    govde
+    {
+        type            forces;
+        libs            (forces);
+        patches         ("sdm_s_(govde|kanat)");
+        CofR            (0.206617 0 0);
+        writeControl    writeTime;
+    }
+    taban
+    {
+        $govde;
+        patches         (sdm_s_taban);
+    }
+}

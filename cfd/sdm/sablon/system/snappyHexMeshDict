@@ -1,0 +1,123 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      snappyHexMeshDict;
+}
+
+// Seviyeler arka plan hücresine göre (ag.sh: kaba 0.25 m, orta 0.175 m, ince 0.125 m); seviye 8 kabada 0.98 mm.
+// İz kutusu α 0-30° izini kapsar (geride 1.2 m, yukarıda 0.7 m).
+castellatedMesh true;
+snap            true;
+addLayers       true;
+
+geometry
+{
+    sdm_s.stl
+    {
+        type    triSurfaceMesh;
+        name    sdm_s;
+    }
+    yakin
+    {
+        type    searchableBox;
+        min     (-0.03 -0.15 -0.08);
+        max     ( 0.45  0.15  0.15);
+    }
+    iz
+    {
+        type    searchableBox;
+        min     (-0.05 -0.30 -0.20);
+        max     ( 1.20  0.30  0.70);
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       3000000;
+    maxGlobalCells      40000000;
+    minRefinementCells  10;
+    maxLoadUnbalance    0.10;
+    nCellsBetweenLevels 3;
+
+    features
+    (
+        { file "sdm_s.eMesh"; level 8; }
+    );
+
+    refinementSurfaces
+    {
+        sdm_s
+        {
+            level       (7 8);
+            patchInfo   { type wall; }
+        }
+    }
+
+    resolveFeatureAngle 30;
+
+    refinementRegions
+    {
+        yakin   { mode inside; levels ((1e15 5)); }
+        iz      { mode inside; levels ((1e15 4)); }
+    }
+
+    locationInMesh      (-1.013 0.371 0.417);
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch            3;
+    tolerance               2.0;
+    nSolveIter              50;
+    nRelaxIter              5;
+    nFeatureSnapIter        10;
+    implicitFeatureSnap     false;
+    explicitFeatureSnap     true;
+    multiRegionFeatureSnap  false;
+}
+
+addLayersControls
+{
+    relativeSizes       true;
+    layers
+    {
+        "sdm_s_.*"
+        {
+            nSurfaceLayers  3;
+        }
+    }
+    expansionRatio      1.2;
+    finalLayerThickness 0.5;
+    minThickness        0.15;
+    nGrow               0;
+    featureAngle        130;
+    slipFeatureAngle    30;
+    nRelaxIter          3;
+    nSmoothSurfaceNormals 1;
+    nSmoothNormals      3;
+    nSmoothThickness    10;
+    maxFaceThicknessRatio 0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle  90;
+    nBufferCellsNoExtrude 0;
+    nLayerIter          50;
+}
+
+meshQualityControls
+{
+    #include "meshQualityDict"
+    nSmoothScale    4;
+    errorReduction  0.75;
+}
+
+writeFlags
+(
+    scalarLevels
+    layerSets
+    layerFields
+);
+
+mergeTolerance 1e-6;

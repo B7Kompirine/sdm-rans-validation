@@ -1,0 +1,16 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvOptions;
+}
+
+// rhoSimpleFoam aerofoilNACA0012 öğreticisinden: ilk iterasyonlarda enerji denkleminin sıcaklığı negatife itmesini önler
+limitT
+{
+    type            limitTemperature;
+    min             101;
+    max             1000;
+    selectionMode   all;
+}

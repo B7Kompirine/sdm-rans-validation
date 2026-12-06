@@ -1,0 +1,8 @@
+kaba_v2_yarim_a0_b0: α 0°, β 0°; 2000 iterasyon, son 500 iterasyon ortalaması
+           CFD  ±yarı aralık  taban p∞  TM-86717     fark  tünel ±
+CN     -0.0279        0.0055   -0.0278    0.0000  -0.0279   0.0100
+CA      0.0693        0.0018    0.0500    0.0470  +0.0223   0.0100
+Cm      0.0081        0.0041    0.0093   -0.0130  +0.0211   0.0100
+CY         nan           nan       nan   -0.0020     +nan   0.0050
+Cn         nan           nan       nan    0.0010     +nan   0.0005
+Cl         nan           nan       nan    0.0000     +nan   0.0005
